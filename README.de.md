@@ -261,6 +261,7 @@ Die Bildformate werden als `?aspect=...` an die Roon-Bild-API übergeben. Getest
 | Name          | Beschreibung                                                                                                |
 |---------------|-------------------------------------------------------------------------------------------------------------|
 | `nobuttons`   | keine Player-Bedienung (Lautstärke, Zurück, Play/Pause, Weiter) und kein Spulen per Tipp auf den Fortschrittsbalken. Für Displays ohne Touch. Die untere Leiste wird kleiner, das Bild dadurch grösser |
+| `volbuttons`  | Tasten `-` und `+` links und rechts vom Lautstärkeregler, in Schritten von `volume_step`. Sie ersetzen das Lautsprechersymbol. Der Regler bekommt einen grösseren Knopf mit der Lautstärke |
 | `nobio`       | ein Tipp auf einen Künstlernamen öffnet die Biografie nicht                                                 |
 | `nosongtext`  | Songtexte nicht anzeigen                                                                                    |
 | `nostatus`    | Statusanzeige nicht anzeigen (Bildquelle, Format, Fallback, Audioformat)                                    |
@@ -271,6 +272,8 @@ Die Bildformate werden als `?aspect=...` an die Roon-Bild-API übergeben. Getest
 | `noscroll`    | lange Titel, Künstler oder Alben nicht scrollen, stattdessen "..." anzeigen                                 |
 | `nostale`     | Prüfung deaktivieren, ob die Bridge-Daten zum aktuellen Titel passen                                        |
 | `debug`       | ein Tipp auf die Statusanzeige öffnet ein Diagnose-Panel (Bridge-Status, Bildquellen, TheAudioDB-Status, Intervall, aktuelle Bild-URL) |
+
+`volume_step` (Standard `1`): Lautstärkeänderung pro Tippen auf `-` / `+` in Prozent, ganze Zahlen. Benötigt `volbuttons`.
 
 ### Statusanzeige
 

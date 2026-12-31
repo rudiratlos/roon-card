@@ -261,6 +261,7 @@ The image formats are passed to the Roon image API as `?aspect=...`. The formats
 | Name          | Description                                                                                         |
 |---------------|-----------------------------------------------------------------------------------------------------|
 | `nobuttons`   | no player controls (volume, previous, play/pause, next) and no seeking by tapping the progress bar. For displays without touch. The bottom bar gets smaller, so the image gets bigger |
+| `volbuttons`  | `-` and `+` buttons left and right of the volume slider, in steps of `volume_step`. They replace the speaker icon. The slider gets a larger thumb that shows the volume |
 | `nobio`       | tapping an artist name does not open the biography                                                  |
 | `nosongtext`  | do not show lyrics                                                                                  |
 | `nostatus`    | do not show the status pill (image source, aspect, fallback, format)                                |
@@ -271,6 +272,8 @@ The image formats are passed to the Roon image API as `?aspect=...`. The formats
 | `noscroll`    | do not scroll long titles, artists or albums, use "..." instead                                     |
 | `nostale`     | disable the check whether the bridge data matches the current track                                 |
 | `debug`       | tap the status pill to open a diagnostic panel (bridge status, image sources, TheAudioDB state, interval, current image URL) |
+
+`volume_step` (default `1`): volume change per tap on `-` / `+` in percent, whole numbers. Needs `volbuttons`.
 
 ### Status pill
 

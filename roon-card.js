@@ -32,8 +32,10 @@
     audiodb_url: '',            // optional: cache of the bridge web server, e.g. http://<host>:<port>/audiodb (tried first)
     audiodb_images: 'extra',    // 'extra' = after the Roon images, 'fallback' = only if Roon has none, 'off'
     bio_lang: 'EN',             // biography language order, e.g. 'DE,EN' (strBiographyDE first, then strBiography)
+    volume_step: 1,             // volume change per tap on - / + in percent (whole numbers, needs 'volbuttons')
     // Switches, e.g. options: [nobuttons, nosongtext, noaspect, nostatus]
     //   nobuttons    no player controls (volume, previous/play/next, seek): for displays without touch
+    //   volbuttons   - button left and + button right of the volume slider
     //   nobio        tapping an artist name does not open the biography
     //   nosongtext   lyrics off
     //   noaspect     do not show the aspect ratio (roon) or the image type (tadb) in the pill
@@ -56,6 +58,8 @@
     prev: 'M6,18V6H8V18H6M9.5,12L18,6V18L9.5,12Z',
     play: 'M8,5V19L19,12L8,5Z',
     pause: 'M14,19H18V5H14M6,19H10V5H6V19Z',
+    minus: 'M19,13H5V11H19V13Z',
+    plus: 'M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z',
     next: 'M16,18V6H18V18H16M6,18V6L14.5,12L6,18Z',
     vol: 'M14,3.23V5.29C16.89,6.15 19,8.83 19,12C19,15.17 16.89,17.85 14,18.71V20.77C18.03,19.86 21,16.28 21,12C21,7.72 18.03,4.14 14,3.23M16.5,12C16.5,10.23 15.5,8.71 14,7.97V16.02C15.5,15.29 16.5,13.77 16.5,12M3,9V15H7L12,20V4L7,9H3Z'
   };
@@ -558,13 +562,29 @@
   .vol::-moz-range-track { height:6px; border-radius:3px;
     background:linear-gradient(to right,#f29d38 var(--v),#cfcfcf var(--v)); }
   .vol::-moz-range-thumb { width:20px; height:20px; border-radius:50%; background:#f29d38; border:none; }
+  .vstep { display:none; flex-shrink:0; }
+  .vb .vicon { display:none; }
+  .vb .vstep { display:flex; }
+  .vstep:active { opacity:0.5; }
+  .vwrap { position:relative; display:flex; flex:1; min-width:0; }
+  .vnum { display:none; }
+  .vb .vwrap { margin:0 10px; }
+  .vb .vol { margin:0; height:32px; }
+  .vb .vol::-webkit-slider-thumb { width:22px; height:22px; margin-top:-8px; }
+  .vb .vol::-moz-range-thumb { width:22px; height:22px; }
+  /* value on top of the thumb: its centre moves from 11px to (width - 11px) */
+  .vb .vnum { display:block; position:absolute; top:50%; left:calc(11px + (100% - 22px) * var(--p, 0));
+    transform:translate(-50%,-50%); color:#000; font-size:0.68rem; font-weight:700; line-height:1;
+    pointer-events:none; }
+  .vb #vdn { margin-left:-9px; }
+  .vb #vup { margin-right:18px; }
   .seek { position:absolute; bottom:0; left:0; right:0; height:16px; cursor:pointer; z-index:3;
     touch-action:manipulation; }
   .seek-track { position:absolute; bottom:0; left:0; right:0; height:5px; background:rgba(255,255,255,0.15);
     overflow:hidden; pointer-events:none; }
   .seek-bar { height:100%; background:#f29d38; width:0%; }
 </style>
-<ha-card class="${o.nobuttons ? 'nb' : ''}">
+<ha-card class="${o.nobuttons ? 'nb' : ''} ${o.volbuttons ? 'vb' : ''}">
   <div class="bg" id="bg">
     <div class="bgl" id="bga"></div>
     <div class="bgl" id="bgb"></div>
@@ -585,7 +605,12 @@
         <div class="sw" id="sw"><span id="sub"></span></div>
         <div class="ctl">
           <div class="vicon">${svg(26, ICON.vol)}</div>
-          <input class="vol" id="vol" type="range" min="0" max="100" value="0">
+          <div class="btn vstep" id="vdn">${svg(30, ICON.minus)}</div>
+          <div class="vwrap" id="vwrap">
+            <input class="vol" id="vol" type="range" min="0" max="100" value="0">
+            <span class="vnum" id="vnum"></span>
+          </div>
+          <div class="btn vstep" id="vup">${svg(30, ICON.plus)}</div>
           <div class="btns">
             <div class="btn" id="prev">${svg(26, ICON.prev)}</div>
             <div class="btn" id="pp">${svg(30, ICON.play)}</div>
@@ -602,7 +627,7 @@
       this._el = {
         bg: $('bg'), bga: $('bga'), bgb: $('bgb'), lyr: $('lyr'), lyrIn: $('lyrIn'), pill: $('pill'), dbg: $('dbg'),
         bio: $('bio'), zoom: $('zoom'), zimg: $('zimg'), cover: $('cover'), tw: $('tw'), title: $('title'),
-        time: $('time'), sw: $('sw'), sub: $('sub'), vol: $('vol'), prev: $('prev'), pp: $('pp'), next: $('next'),
+        time: $('time'), sw: $('sw'), sub: $('sub'), vol: $('vol'), vwrap: $('vwrap'), vnum: $('vnum'), vdn: $('vdn'), vup: $('vup'), prev: $('prev'), pp: $('pp'), next: $('next'),
         seek: $('seek'), sbar: $('sbar')
       };
       this._front = this._el.bga;
@@ -628,6 +653,19 @@
       onTap(e.cover, () => this._setZoom(!this._zoom));
       onTap(e.bg, () => this._setZoom(!this._zoom));
       onTap(e.zoom, () => this._setZoom(false));
+      // - / + : change by volume_step percent. The volume_up/down services of Roon jump by 3 %.
+      const size = Math.max(1, Math.round(Number(this._cfg.volume_step) || 1));
+      const step = (d) => {
+        const v = Math.min(100, Math.max(0, Number(e.vol.value) + d));
+        e.vol.value = v;
+        this._paintVol(v);
+        this._volSent = v;
+        this._volHold = Date.now() + 2000;   // further taps count from the new value
+        // small margin so that e.g. 0.58 * 100 = 57.999... is not cut down to 57
+        this._svc('volume_set', { volume_level: Math.min(1, (v + 0.001) / 100) });
+      };
+      onTap(e.vdn, () => step(-size));
+      onTap(e.vup, () => step(size));
       onTap(e.prev, () => this._svc('media_previous_track'));
       onTap(e.pp, () => this._svc('media_play_pause'));
       onTap(e.next, () => this._svc('media_next_track'));
@@ -667,7 +705,7 @@
         this._svc('volume_set', { volume_level: v / 100 });
       };
       vs.addEventListener('input', () => {
-        vs.style.setProperty('--v', vs.value + '%');
+        this._paintVol(vs.value);
         this._volHold = Date.now() + 2000;
         clearTimeout(t);
         t = setTimeout(send, 250);
@@ -675,6 +713,14 @@
       vs.addEventListener('change', send);
       vs.addEventListener('pointerup', () => setTimeout(send, 0));
       vs.addEventListener('click', (ev) => ev.stopPropagation());
+    }
+
+    // slider track, thumb position and the number inside the thumb
+    _paintVol(v) {
+      const el = this._el;
+      el.vol.style.setProperty('--v', v + '%');
+      el.vwrap.style.setProperty('--p', v / 100);
+      el.vnum.textContent = Math.round(v);
     }
 
     _setZoom(v) {
@@ -806,7 +852,7 @@
       const vol = Math.round((a.volume_level || 0) * 100);
       if (Date.now() > this._volHold) {
         el.vol.value = vol;
-        el.vol.style.setProperty('--v', vol + '%');
+        this._paintVol(vol);
         this._volSent = vol;
       }
 
